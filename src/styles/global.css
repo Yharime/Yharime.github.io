@@ -46,7 +46,14 @@ body::before,
 body::after {
   content: '';
   position: fixed;
-  inset: 0;
+  top: 0;
+  left: 0;
+  width: 100%;
+  /* 高度写死成「地址栏收起时的大视口」（lvh），不要用 inset: 0。
+     inset: 0 的高度跟着可视视口走，手机上往下滚、地址栏一收，
+     这层就变高，auto 120% 的壁纸跟着重新算尺寸，看上去就是图片跳了一下。 */
+  height: 100vh;
+  height: 100lvh;
   pointer-events: none;
 }
 
@@ -71,6 +78,15 @@ body::before {
   body::before {
     animation: none;
     transform: scale(1.05);
+  }
+}
+
+/* 触屏/窄屏关掉漂移：满屏 fixed 层一边做 transform 动画一边滚动，
+   移动端 GPU 会在滚动中重绘这一层，肉眼看就是画面被撕开一条缝。 */
+@media (max-width: 899px), (hover: none) {
+  body::before {
+    animation: none;
+    transform: none;
   }
 }
 
