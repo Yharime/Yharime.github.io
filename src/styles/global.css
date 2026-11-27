@@ -17,7 +17,7 @@
   --accent-deep: #154263;
   --width: 42rem;
   --gutter: 1.25rem;
-  --panel: rgba(253, 252, 250, 0.92);
+  --panel: rgba(253, 252, 250, 0.965);
   --font-sans: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC',
     'Hiragino Sans GB', 'Microsoft YaHei', 'Source Han Sans SC', sans-serif;
   --font-mono: ui-monospace, SFMono-Regular, 'SF Mono', Consolas,
@@ -101,11 +101,12 @@ body::after {
   );
 }
 
-/* 窄屏换成竖幅版本，并把人物放到卡片下方，避免卡片切在脸上 */
+/* 窄屏换成竖幅版本；整幅铺满而不是放大，
+   这样启动界面里人物完整、文字能落在下方深色衣摆上 */
 @media (max-width: 640px) {
   body::before {
     background-image: url('/images/bg-mobile.webp?v=3');
-    background-size: auto 120%;
+    background-size: cover;
     background-position: center top;
   }
 }
@@ -193,12 +194,13 @@ img {
   border-bottom-color: var(--accent);
 }
 
-/* 主体：作为一块半透明面板浮在背景上 */
+/* 主体：一块大白纸。启动界面之后它放大到几乎铺满，
+   壁纸只在四边露一点，允许被盖住。 */
 main {
   width: 100%;
   max-width: var(--width);
   margin: 2rem auto 2.6rem;
-  padding: 2.2rem var(--gutter) 3rem;
+  padding: 2.4rem clamp(1.5rem, 3.2vw, 3rem) 3.2rem;
   background: var(--panel);
   border: 1px solid rgba(28, 27, 25, 0.1);
   border-top: 2px solid var(--accent);
@@ -207,6 +209,7 @@ main {
     0 1px 2px rgba(10, 8, 18, 0.14),
     0 18px 44px -14px rgba(10, 8, 18, 0.45);
   flex: 0 0 auto;
+  transition: opacity 0.6s ease;
 }
 
 .intro {
@@ -719,15 +722,17 @@ main {
   transition: none;
 }
 
-@media (max-width: 560px) {
+@media (max-width: 640px) {
   :root {
     /* 0.5rem 面板外边距 + 0.9rem 内边距 = 1.4rem，与顶栏文字左缘对齐 */
     --gutter: 1.4rem;
   }
 
+  /* 手机上让白纸一直铺到页脚，免得中间露出一条被切断的人物 */
   main {
     width: auto;
-    margin: 0.9rem 0.5rem 1.4rem;
+    flex: 1 1 auto;
+    margin: 0.9rem 0.5rem 0;
     padding: 1.6rem 0.9rem 2.2rem;
     border-radius: 8px;
   }
@@ -756,7 +761,19 @@ main {
    人物被推到卡片下方，和手机端同一套构图 */
 @media (min-width: 641px) and (max-width: 899px) {
   :root {
-    --width: min(42rem, 88vw);
+    --width: min(48rem, 90vw);
+  }
+
+  /* 竖屏平板上人物在面板后面，让白纸铺到页脚，避免下缘切出半个人 */
+  main {
+    flex: 1 1 auto;
+    margin-bottom: 0;
+  }
+
+  /* 竖屏平板上人物在面板后面，让白纸铺到页脚，避免下缘切出半个人 */
+  main {
+    flex: 1 1 auto;
+    margin-bottom: 0;
   }
 
   body::before {
@@ -770,7 +787,7 @@ main {
    取景窗越靠左，人物在屏幕上越靠右，正好让开居中的卡片。 */
 @media (min-width: 900px) {
   :root {
-    --width: min(36rem, 86vw);
+    --width: min(50rem, 92vw);
   }
 
   /* 壁纸是加宽版（2.22:1）。视口越扁，取景窗越要往左挪，
@@ -798,5 +815,133 @@ main {
     background-image: url('/images/bg-mobile.webp?v=3');
     background-size: cover;
     background-position: center top;
+  }
+}
+
+/* ---------- 启动界面 ----------
+   全幅只露壁纸，站点本身先藏起来；点「进入」后壁纸不动，
+   白纸从 0 淡入盖上去。因为背景层自始至终是同一张、同一位置，
+   所以不会有任何跳动或重绘。 */
+html.splash-open {
+  overflow: hidden;
+}
+
+html.splash-open .site-header,
+html.splash-open main,
+html.splash-open .site-footer {
+  opacity: 0;
+}
+
+.site-header,
+.site-footer {
+  transition: opacity 0.6s ease;
+}
+
+.splash {
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100vh;
+  height: 100lvh;
+  z-index: 100;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  padding: clamp(1.4rem, 4vw, 3.4rem);
+  padding-bottom: clamp(2.4rem, 9vh, 6rem);
+  color: #f7f4fc;
+  cursor: pointer;
+  touch-action: none;
+  background: linear-gradient(
+    180deg,
+    rgba(16, 11, 26, 0.34) 0%,
+    rgba(16, 11, 26, 0.02) 32%,
+    rgba(16, 11, 26, 0.2) 56%,
+    rgba(16, 11, 26, 0.74) 80%,
+    rgba(16, 11, 26, 0.9) 100%
+  );
+  transition: opacity 0.55s ease;
+}
+
+html[data-entered] .splash {
+  display: none;
+}
+
+.splash.is-leaving {
+  opacity: 0;
+  pointer-events: none;
+}
+
+.splash-inner {
+  max-width: 34rem;
+}
+
+.splash-title {
+  margin: 0;
+  font-size: clamp(2rem, 5.4vw, 3.3rem);
+  font-weight: 600;
+  line-height: 1.2;
+  letter-spacing: 0.02em;
+  text-shadow: 0 2px 28px rgba(10, 6, 20, 0.62);
+}
+
+.splash-sub {
+  margin: 0.75rem 0 0;
+  font-size: clamp(0.9rem, 1.4vw, 1rem);
+  color: rgba(247, 244, 252, 0.78);
+  text-shadow: 0 1px 16px rgba(10, 6, 20, 0.6);
+}
+
+.splash-enter {
+  margin-top: 1.9rem;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.55rem;
+  padding: 0.72rem 1.45rem;
+  font: inherit;
+  font-size: 0.92rem;
+  letter-spacing: 0.06em;
+  color: #f7f4fc;
+  background: rgba(255, 255, 255, 0.1);
+  border: 1px solid rgba(255, 255, 255, 0.45);
+  border-radius: 999px;
+  cursor: pointer;
+  -webkit-backdrop-filter: blur(6px);
+  backdrop-filter: blur(6px);
+  transition: background 0.2s ease, border-color 0.2s ease,
+    transform 0.12s ease;
+}
+
+.splash-enter:hover {
+  background: rgba(255, 255, 255, 0.22);
+  border-color: rgba(255, 255, 255, 0.85);
+}
+
+.splash-enter:active {
+  transform: translateY(1px);
+}
+
+.splash-hint {
+  margin: 0.95rem 0 0;
+  font-size: 0.76rem;
+  letter-spacing: 0.1em;
+  color: rgba(247, 244, 252, 0.52);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .splash-inner {
+    animation: splash-in 0.9s ease-out both;
+  }
+}
+
+@keyframes splash-in {
+  from {
+    opacity: 0;
+    transform: translateY(14px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
   }
 }

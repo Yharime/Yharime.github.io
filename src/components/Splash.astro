@@ -1,0 +1,63 @@
+---
+import { SITE } from '../consts';
+---
+
+{/* 启动界面：只铺一层遮罩，背景图直接用 body::before 那张，
+    所以点「进入」时不会重绘、不会跳。 */}
+<div class="splash" id="splash" role="dialog" aria-label="进入站点">
+  <div class="splash-inner">
+    <h1 class="splash-title">{SITE.title}</h1>
+    <p class="splash-sub">{SITE.description}</p>
+    <button class="splash-enter" type="button">
+      进入
+      <span aria-hidden="true">&rarr;</span>
+    </button>
+    <p class="splash-hint">点击任意处进入</p>
+  </div>
+</div>
+
+<noscript>
+  <style>
+    .splash {
+      display: none !important;
+    }
+  </style>
+</noscript>
+
+<script>
+  const splash = document.getElementById('splash');
+
+  if (splash) {
+    const root = document.documentElement;
+    let leaving = false;
+
+    const enter = () => {
+      if (leaving) return;
+      leaving = true;
+
+      splash.classList.add('is-leaving');
+      root.classList.remove('splash-open');
+
+      try {
+        sessionStorage.setItem('splash', '1');
+      } catch {
+        /* 隐私模式禁用存储时忽略，只是下次还会再出现 */
+      }
+
+      // 等淡出动画走完再摘掉节点，避免中途被 display:none 掐断
+      window.setTimeout(() => {
+        root.setAttribute('data-entered', '');
+        splash.remove();
+      }, 620);
+    };
+
+    splash.addEventListener('click', enter);
+
+    window.addEventListener('keydown', (event) => {
+      if (event.key === 'Enter' || event.key === ' ' || event.key === 'Escape') {
+        event.preventDefault();
+        enter();
+      }
+    });
+  }
+</script>

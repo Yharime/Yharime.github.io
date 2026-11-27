@@ -3,15 +3,19 @@ import '../styles/global.css';
 import 'katex/dist/katex.min.css';
 import Header from '../components/Header.astro';
 import Footer from '../components/Footer.astro';
+import Splash from '../components/Splash.astro';
 import { SITE } from '../consts';
 
 interface Props {
   title?: string;
   description?: string;
   type?: 'website' | 'article';
+  /** 是否渲染启动界面（只有首页开） */
+  splash?: boolean;
 }
 
-const { title, description = SITE.description, type = 'website' } = Astro.props;
+const { title, description = SITE.description, type = 'website', splash = false } =
+  Astro.props;
 const pageTitle = title ? `${title} · ${SITE.title}` : SITE.title;
 const canonical = new URL(Astro.url.pathname, Astro.site);
 ---
@@ -21,6 +25,25 @@ const canonical = new URL(Astro.url.pathname, Astro.site);
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
+<html lang={SITE.lang} data-splash={splash ? '' : undefined}>
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    {/* 在首次绘制前决定要不要显示启动界面，避免已经进过站的人再闪一下。
+        只在带 data-splash 的页面（首页）生效。 */}
+    <script is:inline>
+      try {
+        if (document.documentElement.hasAttribute('data-splash')) {
+          if (sessionStorage.getItem('splash') === '1') {
+            document.documentElement.setAttribute('data-entered', '');
+          } else {
+            document.documentElement.classList.add('splash-open');
+          }
+        }
+      } catch (error) {
+        /* 存储不可用时照常显示 */
+      }
+    </script>
     <title>{pageTitle}</title>
     <meta name="description" content={description} />
     <link rel="canonical" href={canonical} />
@@ -43,5 +66,6 @@ const canonical = new URL(Astro.url.pathname, Astro.site);
       <slot />
     </main>
     <Footer />
+    {splash && <Splash />}
   </body>
 </html>
