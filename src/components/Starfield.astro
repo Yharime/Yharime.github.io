@@ -173,6 +173,8 @@ const coords = (i: number) => {
     }
 
     // 点星星：放大 + 模糊，然后交给目标页的遮罩淡出
+    let warpTimer = 0;
+
     for (const star of scene.querySelectorAll<HTMLAnchorElement>('.star')) {
       star.addEventListener('click', (event) => {
         if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
@@ -180,6 +182,8 @@ const coords = (i: number) => {
         event.preventDefault();
         const href = star.getAttribute('href');
         if (!href) return;
+        // 已经点过一次就不要再排队跳转，连点会把历史弄乱
+        if (warpTimer) return;
 
         scene.classList.add('is-warping');
 
@@ -189,10 +193,33 @@ const coords = (i: number) => {
           /* 忽略 */
         }
 
-        window.setTimeout(() => {
+        warpTimer = window.setTimeout(() => {
           window.location.href = href;
         }, 460);
       });
     }
+
+    // 跳走时把待执行的跳转取消，否则按返回回到这里之后它还会把人再送出去
+    window.addEventListener('pagehide', () => {
+      window.clearTimeout(warpTimer);
+      warpTimer = 0;
+    });
+
+    // 从文章页按返回：整页是从 bfcache 里取出来的，还停在「正在离开」的
+    // 放大模糊状态（画板几乎透明），不收拾就是一片黑，看着像卡死
+    window.addEventListener('pageshow', (event) => {
+      if (!event.persisted) return;
+
+      window.clearTimeout(warpTimer);
+      warpTimer = 0;
+      leaving = false;
+      scene.classList.remove('is-warping');
+      scene.style.removeProperty('--mb');
+      // 恢复时 CSS 过渡会从头再放一遍（星点延迟 1.25s、左下按钮 1.85s 才出来），
+      // 挂 is-live 直接落到终态，不再重播
+      root.classList.add('is-live');
+      scene.classList.add('is-dolly');
+      splash?.remove();
+    });
   }
 </script>

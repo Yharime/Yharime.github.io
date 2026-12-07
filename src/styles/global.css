@@ -1086,6 +1086,19 @@ html.is-live .scene-exit {
   transition: none;
 }
 
+/* 这个会话里已经进过一次（重载、从文章页后退）：
+   画板直接停在镜头推完的位置，否则会卡在壁纸上，看着像没反应 */
+html.is-live .plate-photo {
+  transform: scale(1) translateY(74%);
+  opacity: 0;
+  transition: none;
+}
+
+html.is-live .plate-sky {
+  transform: scale(1.02);
+  transition: none;
+}
+
 .star-core {
   position: relative;
   z-index: 1;

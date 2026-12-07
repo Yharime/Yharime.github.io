@@ -86,6 +86,66 @@ const canonical = new URL(Astro.url.pathname, Astro.site);
           });
         });
       })();
+
+      (function () {
+        var root = document.documentElement;
+
+        // 后退/前进回到这个页面时，浏览器是从 bfcache 里整页取出旧状态的，
+        // 脚本不会重跑：残留的 warp-in 和半透明的遮罩会一直盖在页面上，
+        // 看起来就是「点了返回键卡死」。这里统一收尾。
+        function settle() {
+          root.classList.remove('warp-in');
+
+          var veils = document.querySelectorAll('.page-veil');
+          for (var i = 0; i < veils.length; i += 1) {
+            veils[i].style.transition = 'none';
+            veils[i].style.opacity = '0';
+          }
+        }
+
+        window.addEventListener('pageshow', function (event) {
+          if (event.persisted) settle();
+        });
+
+        // 文章页的「返回」：同源来的就真的退一格，直接打开的还是回时间线
+        function bindBack(link) {
+          link.addEventListener('click', function (event) {
+            if (event.defaultPrevented) return;
+            if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey)
+              return;
+
+            var fromSameSite = false;
+            try {
+              fromSameSite =
+                !!document.referrer && new URL(document.referrer).origin === location.origin;
+            } catch (error) {
+              /* referrer 不是合法 URL，当作站外 */
+            }
+
+            if (!fromSameSite) return;
+
+            event.preventDefault();
+
+            // 新标签页打开时历史里没有上一格，back() 什么也不会发生，
+            // 所以给个兜底：没跳走就按 href 走
+            var left = false;
+            window.addEventListener('pagehide', function () {
+              left = true;
+            });
+
+            window.setTimeout(function () {
+              if (!left && document.visibilityState === 'visible') {
+                window.location.href = link.href;
+              }
+            }, 600);
+
+            history.back();
+          });
+        }
+
+        var backs = document.querySelectorAll('[data-back]');
+        for (var j = 0; j < backs.length; j += 1) bindBack(backs[j]);
+      })();
     </script>
   </body>
 </html>
