@@ -1,0 +1,146 @@
+<canvas class="sparkle-layer" id="sparkles" aria-hidden="true"></canvas>
+
+<script>
+  const canvas = document.getElementById('sparkles') as HTMLCanvasElement | null;
+  const ctx = canvas?.getContext('2d') ?? null;
+
+  if (canvas && ctx) {
+    // 每帧都在重画，限制 dpr 免得高分屏上像素量翻倍
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const MAX = 160;
+
+    type Particle = {
+      x: number;
+      y: number;
+      vx: number;
+      vy: number;
+      life: number;
+      span: number;
+      size: number;
+      tint: string;
+    };
+
+    type Ring = { x: number; y: number; r: number; life: number; span: number };
+
+    let particles: Particle[] = [];
+    let rings: Ring[] = [];
+    let frame = 0;
+
+    const resize = () => {
+      canvas.width = Math.round(window.innerWidth * dpr);
+      canvas.height = Math.round(window.innerHeight * dpr);
+      canvas.style.width = `${window.innerWidth}px`;
+      canvas.style.height = `${window.innerHeight}px`;
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    };
+
+    const draw = () => {
+      ctx.clearRect(0, 0, window.innerWidth, window.innerHeight);
+
+      // 先画快速扩散的细环，像一下子炸开的星尘
+      for (let i = rings.length - 1; i >= 0; i -= 1) {
+        const ring = rings[i];
+        ring.life += 1;
+        ring.r += 1.9;
+
+        const fade = 1 - ring.life / ring.span;
+        if (fade <= 0) {
+          rings.splice(i, 1);
+          continue;
+        }
+
+        ctx.beginPath();
+        ctx.strokeStyle = `rgba(214, 226, 255, ${fade * fade * 0.5})`;
+        ctx.lineWidth = 1.1;
+        ctx.arc(ring.x, ring.y, ring.r, 0, Math.PI * 2);
+        ctx.stroke();
+      }
+
+      for (let i = particles.length - 1; i >= 0; i -= 1) {
+        const p = particles[i];
+        p.life += 1;
+
+        const fade = 1 - p.life / p.span;
+        if (fade <= 0) {
+          particles.splice(i, 1);
+          continue;
+        }
+
+        p.x += p.vx;
+        p.y += p.vy;
+        // 空气阻力 + 一点点下坠，像星尘飘下来
+        p.vx *= 0.962;
+        p.vy = p.vy * 0.962 + 0.028;
+
+        const alpha = fade * fade;
+
+        ctx.beginPath();
+        ctx.fillStyle = `rgba(255, 255, 255, ${alpha * 0.92})`;
+        ctx.arc(p.x, p.y, Math.max(0.35, p.size * fade), 0, Math.PI * 2);
+        ctx.fill();
+
+        // 亮一点的大粒子补一圈光晕，远看就是一闪
+        if (p.size > 1.7) {
+          ctx.beginPath();
+          ctx.fillStyle = p.tint.replace('ALPHA', String(alpha * 0.3));
+          ctx.arc(p.x, p.y, p.size * 2.4 * fade, 0, Math.PI * 2);
+          ctx.fill();
+        }
+      }
+
+      if (particles.length > 0 || rings.length > 0) {
+        frame = requestAnimationFrame(draw);
+      } else {
+        frame = 0;
+        ctx.clearRect(0, 0, window.innerWidth, window.innerHeight);
+      }
+    };
+
+    const burst = (x: number, y: number, count: number) => {
+      const palette = [
+        'rgba(255, 255, 255, ALPHA)',
+        'rgba(198, 220, 255, ALPHA)',
+        'rgba(226, 202, 255, ALPHA)',
+      ];
+
+      for (let i = 0; i < count; i += 1) {
+        const angle = Math.random() * Math.PI * 2;
+        const speed = 0.8 + Math.random() * 3.6;
+
+        particles.push({
+          x,
+          y,
+          vx: Math.cos(angle) * speed,
+          vy: Math.sin(angle) * speed - 0.45,
+          life: 0,
+          span: 30 + Math.random() * 34,
+          size: 0.9 + Math.random() * 2,
+          tint: palette[Math.floor(Math.random() * palette.length)],
+        });
+      }
+
+      rings.push({ x, y, r: 1, life: 0, span: 20 });
+
+      // 超量就丢掉最早的，避免连点时粒子越堆越多
+      if (particles.length > MAX) {
+        particles = particles.slice(particles.length - MAX);
+      }
+
+      if (!frame) frame = requestAnimationFrame(draw);
+    };
+
+    resize();
+    window.addEventListener('resize', resize, { passive: true });
+
+    window.addEventListener(
+      'pointerdown',
+      (event) => {
+        if (event.button !== 0 && event.pointerType === 'mouse') return;
+        const count = reduced ? 6 : 16 + Math.floor(Math.random() * 6);
+        burst(event.clientX, event.clientY, count);
+      },
+      { passive: true },
+    );
+  }
+</script>

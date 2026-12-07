@@ -757,17 +757,11 @@ main {
   }
 }
 
-/* 平板竖屏这一档：横向壁纸放不下，改用竖幅取景 + 居中卡片，
-   人物被推到卡片下方，和手机端同一套构图 */
+
+/* 平板竖屏这一档：横向壁纸放不下，改用竖幅取景 */
 @media (min-width: 641px) and (max-width: 899px) {
   :root {
     --width: min(48rem, 90vw);
-  }
-
-  /* 竖屏平板上人物在面板后面，让白纸铺到页脚，避免下缘切出半个人 */
-  main {
-    flex: 1 1 auto;
-    margin-bottom: 0;
   }
 
   /* 竖屏平板上人物在面板后面，让白纸铺到页脚，避免下缘切出半个人 */
@@ -790,8 +784,6 @@ main {
     --width: min(50rem, 92vw);
   }
 
-  /* 壁纸是加宽版（2.22:1）。视口越扁，取景窗越要往左挪，
-     人物才能稳定落在居中卡片的右侧 */
   body::before {
     background-position: 30% center;
   }
@@ -809,7 +801,7 @@ main {
   }
 }
 
-/* 接近方形的视口：加宽壁纸只剩很窄一条，改回竖幅取景，人物从卡片下方露出来 */
+/* 接近方形的视口：加宽壁纸只剩很窄一条，改回竖幅取景 */
 @media (min-width: 900px) and (max-aspect-ratio: 5/4) {
   body::before {
     background-image: url('/images/bg-mobile.webp?v=3');
@@ -818,24 +810,445 @@ main {
   }
 }
 
-/* ---------- 启动界面 ----------
-   全幅只露壁纸，站点本身先藏起来；点「进入」后壁纸不动，
-   白纸从 0 淡入盖上去。因为背景层自始至终是同一张、同一位置，
-   所以不会有任何跳动或重绘。 */
-html.splash-open {
+/* ---------- 沉浸式场景（首页） ----------
+   开场是一张近景壁纸，点「进入」后镜头向上摇、向后拉：
+   人物随画板下移并淡出，上方同源星空接上来，剩下星图。 */
+
+html[data-scene] {
+  background: #100c1c;
   overflow: hidden;
 }
 
-html.splash-open .site-header,
-html.splash-open main,
-html.splash-open .site-footer {
+html[data-scene] body {
+  min-height: 100vh;
+  min-height: 100lvh;
+  overflow: hidden;
+}
+
+html[data-scene] body::before,
+html[data-scene] body::after {
+  display: none;
+}
+
+html[data-scene] main {
+  max-width: none;
+  margin: 0;
+  padding: 0;
+  background: none;
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
+}
+
+.scene {
+  --ease-cam: cubic-bezier(0.22, 0.61, 0.28, 1);
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100vh;
+  height: 100lvh;
+  overflow: hidden;
+  z-index: 1;
+  isolation: isolate;
+  background: radial-gradient(
+    120% 72% at 50% 6%,
+    #2c2146 0%,
+    #191225 46%,
+    #0c0814 100%
+  );
+}
+
+/* 上下各压一点暗，收住画面边缘 */
+.scene::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: 5;
+  pointer-events: none;
+  background: linear-gradient(
+    180deg,
+    rgba(9, 6, 18, 0.34) 0%,
+    rgba(9, 6, 18, 0.06) 22%,
+    transparent 46%,
+    rgba(9, 6, 18, 0.18) 78%,
+    rgba(9, 6, 18, 0.46) 100%
+  );
+}
+
+.scene-plate {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  transition: transform 0.42s cubic-bezier(0.5, 0, 0.75, 0),
+    filter 0.42s ease, opacity 0.34s ease;
+}
+
+.scene-plate > * {
+  position: absolute;
+  inset: 0;
+  background-repeat: no-repeat;
+}
+
+/* 上方补的星空：从壁纸顶部纯星空区裁出，色温与主图一致 */
+.plate-sky {
+  z-index: 1;
+  background-image: url('/images/sky.webp');
+  background-size: cover;
+  background-position: center top;
+  transform: scale(1.2) translateY(-2%);
+  /* 开场时它藏在照片底下，照片顶边羽化后露出来的就是它，
+     所以不能从透明开始，否则开场顶部会变黑 */
+  opacity: 1;
+  transition: transform 2.6s var(--ease-cam);
+  will-change: transform;
+}
+
+.plate-photo {
+  z-index: 2;
+  background-image: url('/images/bg.webp?v=4');
+  background-size: cover;
+  background-position: 30% center;
+  transform: scale(1.1);
+  transform-origin: 50% 44%;
+  /* 顶边羽化：画板往下退时，实景与上方星空的交界是渐变而不是一条直线 */
+  -webkit-mask-image: linear-gradient(
+    180deg,
+    transparent 0%,
+    rgba(0, 0, 0, 0.35) 7%,
+    #000 16%,
+    #000 100%
+  );
+  mask-image: linear-gradient(
+    180deg,
+    transparent 0%,
+    rgba(0, 0, 0, 0.35) 7%,
+    #000 16%,
+    #000 100%
+  );
+  transition: transform 2.6s var(--ease-cam), opacity 0.95s ease 1.45s;
+  will-change: transform, opacity;
+}
+
+.plate-glow {
+  z-index: 3;
+  pointer-events: none;
+  background: radial-gradient(
+      90% 58% at 50% 18%,
+      rgba(126, 102, 200, 0.14) 0%,
+      transparent 64%
+    ),
+    radial-gradient(
+      140% 92% at 50% 110%,
+      rgba(6, 4, 12, 0.62) 0%,
+      transparent 56%
+    );
+}
+
+/* 点击进入：画板下移缩小，人物退出画面，星空从上方接管 */
+.scene.is-dolly .plate-photo {
+  transform: scale(1) translateY(74%);
   opacity: 0;
 }
 
-.site-header,
-.site-footer {
+.scene.is-dolly .plate-sky {
+  transform: scale(1.02) translateY(0);
+}
+
+/* 顶部标识 */
+.scene-head {
+  position: fixed;
+  left: clamp(1.2rem, 3.4vw, 2.6rem);
+  top: clamp(1.2rem, 3.4vh, 2.2rem);
+  z-index: 40;
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+  color: #f4f1fb;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.9s ease;
+}
+
+.scene-title {
+  font-size: 0.95rem;
+  font-weight: 500;
+  letter-spacing: 0.02em;
+  text-shadow: 0 1px 18px rgba(6, 3, 14, 0.8);
+}
+
+.scene-hint {
+  font-size: 0.72rem;
+  letter-spacing: 0.14em;
+  color: rgba(226, 220, 244, 0.5);
+  text-shadow: 0 1px 12px rgba(6, 3, 14, 0.8);
+}
+
+/* 左下角：回到白纸列表 */
+.scene-exit {
+  position: fixed;
+  left: clamp(1.1rem, 3vw, 2.2rem);
+  bottom: calc(clamp(1.1rem, 3.4vh, 2rem) + env(safe-area-inset-bottom, 0px));
+  z-index: 40;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.6rem 1.15rem;
+  font-size: 0.84rem;
+  letter-spacing: 0.06em;
+  color: #f4f1fb;
+  text-decoration: none;
+  border: 1px solid rgba(255, 255, 255, 0.3);
+  border-radius: 999px;
+  background: rgba(22, 16, 36, 0.34);
+  -webkit-backdrop-filter: blur(10px) saturate(1.05);
+  backdrop-filter: blur(10px) saturate(1.05);
+  opacity: 0;
+  transition: opacity 0.9s ease, background 0.2s ease,
+    border-color 0.2s ease, transform 0.12s ease;
+}
+
+.scene-exit:hover {
+  background: rgba(48, 38, 72, 0.6);
+  border-color: rgba(255, 255, 255, 0.62);
+}
+
+.scene-exit:active {
+  transform: translateY(1px);
+}
+
+.scene.is-dolly .scene-exit {
+  opacity: 1;
+  transition-delay: 1.85s, 0s, 0s, 0s;
+}
+
+.scene.is-dolly .scene-head {
+  opacity: 1;
+  transition-delay: 1.5s;
+}
+
+/* 星图 */
+.stars {
+  position: absolute;
+  inset: 0;
+  z-index: 20;
+  pointer-events: none;
+}
+
+.star {
+  --d: 0s;
+  position: absolute;
+  left: var(--x);
+  top: var(--y);
+  width: 56px;
+  height: 56px;
+  margin-left: -28px;
+  margin-top: -28px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  pointer-events: auto;
+  text-decoration: none;
+  opacity: 0;
+  border-radius: 50%;
+  background: radial-gradient(
+    circle,
+    rgba(255, 232, 178, 0.26) 0%,
+    rgba(255, 198, 118, 0.12) 38%,
+    transparent 68%
+  );
+  -webkit-tap-highlight-color: transparent;
+}
+
+.scene.is-dolly .star {
+  opacity: 1;
+  transition: opacity 1s ease calc(1.25s + var(--i) * 0.11s);
+}
+
+html.is-live .star {
+  opacity: 1;
+  transition: none;
+}
+
+html.is-live .scene-head,
+html.is-live .scene-exit {
+  opacity: 1;
+  transition: none;
+}
+
+.star-core {
+  position: relative;
+  z-index: 1;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: #fffaf0;
+  box-shadow:
+    0 0 5px 2px rgba(255, 250, 235, 1),
+    0 0 18px 6px rgba(255, 224, 158, 0.8),
+    0 0 48px 18px rgba(255, 188, 104, 0.36);
+  animation: twinkle 3.9s ease-in-out infinite;
+  animation-delay: var(--d);
+  transition: transform 0.32s ease, box-shadow 0.32s ease;
+  will-change: transform, opacity;
+}
+
+/* 十字星芒 */
+.star::before,
+.star::after {
+  content: '';
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  pointer-events: none;
+  opacity: 0.72;
+  transition: width 0.32s ease, height 0.32s ease, margin 0.32s ease,
+    opacity 0.32s ease;
+}
+
+.star::before {
+  width: 58px;
+  height: 1px;
+  margin-left: -29px;
+  margin-top: -0.5px;
+  background: linear-gradient(
+    90deg,
+    transparent,
+    rgba(255, 240, 202, 0.95),
+    transparent
+  );
+}
+
+.star::after {
+  width: 1px;
+  height: 58px;
+  margin-left: -0.5px;
+  margin-top: -29px;
+  background: linear-gradient(
+    180deg,
+    transparent,
+    rgba(255, 240, 202, 0.95),
+    transparent
+  );
+}
+
+.star:hover::before,
+.star:focus-visible::before {
+  width: 74px;
+  margin-left: -37px;
+  opacity: 1;
+}
+
+.star:hover::after,
+.star:focus-visible::after {
+  height: 74px;
+  margin-top: -37px;
+  opacity: 1;
+}
+
+.star:hover .star-core,
+.star:focus-visible .star-core {
+  transform: scale(1.65);
+  box-shadow:
+    0 0 7px 2px rgba(255, 252, 240, 1),
+    0 0 24px 8px rgba(255, 228, 168, 0.9),
+    0 0 58px 22px rgba(255, 186, 96, 0.46);
+}
+
+.star-label {
+  position: absolute;
+  left: 50%;
+  top: 100%;
+  transform: translateX(-50%) translateY(5px);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.05rem;
+  width: max-content;
+  max-width: 14rem;
+  padding-top: 0.4rem;
+  text-align: center;
+  color: rgba(246, 243, 255, 0.94);
+  font-size: 0.78rem;
+  line-height: 1.5;
+  text-shadow: 0 1px 12px rgba(6, 3, 14, 0.95),
+    0 0 3px rgba(6, 3, 14, 0.9);
+  opacity: 0;
+  /* 标题也能点：它本身就在 <a> 里，点文字等于点星 */
+  pointer-events: auto;
+  transition: opacity 0.24s ease, transform 0.24s ease;
+}
+
+.star-date {
+  font-family: var(--font-mono);
+  font-size: 0.62rem;
+  letter-spacing: 0.07em;
+  color: rgba(202, 196, 226, 0.55);
+}
+
+.star:hover .star-label,
+.star:focus-visible .star-label {
+  opacity: 1;
+  transform: translateX(-50%) translateY(0);
+}
+
+@keyframes twinkle {
+  0%,
+  100% {
+    opacity: 0.82;
+    transform: scale(0.94);
+  }
+  46% {
+    opacity: 1;
+    transform: scale(1.16);
+  }
+  64% {
+    opacity: 0.9;
+    transform: scale(1);
+  }
+}
+
+/* 点星星：整幅放大并模糊，交给目标页的遮罩继续淡出 */
+.scene.is-warping .scene-plate {
+  transform: scale(1.85);
+  filter: blur(9px) brightness(1.12);
+  opacity: 0.12;
+}
+
+.scene.is-warping .stars,
+.scene.is-warping .scene-head,
+.scene.is-warping .scene-exit {
+  opacity: 0;
+  transition: opacity 0.26s ease;
+}
+
+/* 页面转场遮罩：从星空跳到文章时先盖一层深色再淡出 */
+.page-veil {
+  position: fixed;
+  inset: 0;
+  z-index: 900;
+  background: #0e0a18;
+  opacity: 0;
+  pointer-events: none;
   transition: opacity 0.6s ease;
 }
+
+html.warp-in .page-veil {
+  opacity: 1;
+  transition: none;
+}
+
+/* 点击处的星光 */
+.sparkle-layer {
+  position: fixed;
+  inset: 0;
+  z-index: 9999;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+
+/* ---------- 开场遮罩 ---------- */
 
 .splash {
   position: fixed;
@@ -849,7 +1262,7 @@ html.splash-open .site-footer {
   flex-direction: column;
   justify-content: flex-end;
   padding: clamp(1.4rem, 4vw, 3.4rem);
-  padding-bottom: clamp(2.4rem, 9vh, 6rem);
+  padding-bottom: calc(clamp(2.4rem, 9vh, 6rem) + env(safe-area-inset-bottom, 0px));
   color: #f7f4fc;
   cursor: pointer;
   touch-action: none;
@@ -861,10 +1274,10 @@ html.splash-open .site-footer {
     rgba(16, 11, 26, 0.74) 80%,
     rgba(16, 11, 26, 0.9) 100%
   );
-  transition: opacity 0.55s ease;
+  transition: opacity 0.62s ease;
 }
 
-html[data-entered] .splash {
+html.is-live .splash {
   display: none;
 }
 
@@ -943,5 +1356,182 @@ html[data-entered] .splash {
   to {
     opacity: 1;
     transform: translateY(0);
+  }
+}
+
+/* ---------- 窄屏 ---------- */
+
+@media (max-width: 640px) {
+  .plate-photo {
+    background-image: url('/images/bg-mobile.webp?v=4');
+    background-position: center top;
+    transform: scale(1.05);
+  }
+
+  .star {
+    left: var(--mx);
+    top: var(--my);
+    width: 50px;
+    height: 50px;
+    margin-left: -25px;
+    margin-top: -25px;
+  }
+
+  .star::before {
+    width: 26px;
+    margin-left: -13px;
+  }
+
+  .star::after {
+    height: 26px;
+    margin-top: -13px;
+  }
+
+  .star-label {
+    max-width: 10rem;
+    font-size: 0.7rem;
+  }
+
+  .star-date {
+    display: none;
+  }
+
+  .scene-title {
+    font-size: 0.86rem;
+  }
+
+  .scene-hint {
+    letter-spacing: 0.1em;
+  }
+
+  .scene-exit {
+    padding: 0.54rem 1rem;
+    font-size: 0.8rem;
+  }
+}
+
+/* 触屏没有 hover：让小标题常驻，缩短成一行，像星图标注 */
+@media (max-width: 640px), (hover: none) {
+  .star-label {
+    opacity: 0.55;
+  }
+
+  .star:hover .star-label,
+  .star:focus-visible .star-label,
+  .star:active .star-label {
+    opacity: 1;
+  }
+
+  .star-label .star-title {
+    display: block;
+    max-width: 8.6rem;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+}
+
+@media (min-width: 641px) and (max-width: 899px) {
+  .plate-photo {
+    background-image: url('/images/bg-mobile.webp?v=4');
+    background-position: center top;
+  }
+}
+
+/* 屏幕越大，星点也放大一点，不然在 2K 上太不起眼 */
+@media (min-width: 1400px) {
+  .star {
+    width: 76px;
+    height: 76px;
+    margin-left: -38px;
+    margin-top: -38px;
+  }
+
+  .star-core {
+    width: 8px;
+    height: 8px;
+  }
+
+  .star::before {
+    width: 82px;
+    margin-left: -41px;
+  }
+
+  .star::after {
+    height: 82px;
+    margin-top: -41px;
+  }
+
+  .star-label {
+    max-width: 16rem;
+    font-size: 0.82rem;
+  }
+}
+
+/* 屏幕越大，星点也放大一点，不然在 2K 上太不起眼 */
+@media (min-width: 1400px) {
+  .star {
+    width: 76px;
+    height: 76px;
+    margin-left: -38px;
+    margin-top: -38px;
+  }
+
+  .star-core {
+    width: 8px;
+    height: 8px;
+  }
+
+  .star::before {
+    width: 82px;
+    margin-left: -41px;
+  }
+
+  .star::after {
+    height: 82px;
+    margin-top: -41px;
+  }
+
+  .star-label {
+    max-width: 16rem;
+    font-size: 0.82rem;
+  }
+}
+
+@media (min-width: 900px) and (max-aspect-ratio: 5/4) {
+  .plate-photo {
+    background-image: url('/images/bg-mobile.webp?v=4');
+    background-position: center top;
+  }
+}
+
+/* 尊重「减少动态效果」：镜头直接切到星空，星星不闪 */
+@media (prefers-reduced-motion: reduce) {
+  .plate-sky,
+  .plate-photo {
+    transition: none;
+  }
+
+  .scene.is-dolly .plate-photo {
+    opacity: 0;
+  }
+
+  .scene.is-dolly .plate-sky {
+    transform: none;
+    opacity: 1;
+  }
+
+  .star,
+  .star-core {
+    animation: none;
+  }
+
+  .scene.is-dolly .star {
+    transition: none;
+    opacity: 1;
+  }
+
+  .splash-inner {
+    animation: none;
   }
 }

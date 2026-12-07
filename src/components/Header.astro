@@ -3,11 +3,11 @@ import { SITE } from '../consts';
 
 const path = Astro.url.pathname;
 const links = [
-  { href: '/', label: '时间线' },
+  { href: '/timeline/', label: '时间线' },
   { href: '/tags/', label: '标签' },
   { href: '/about/', label: '关于' },
 ];
-const isCurrent = (href: string) => (href === '/' ? path === '/' : path.startsWith(href));
+const isCurrent = (href: string) => path.startsWith(href);
 ---
 
 <header class="site-header">

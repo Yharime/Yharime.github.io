@@ -3,45 +3,43 @@ import '../styles/global.css';
 import 'katex/dist/katex.min.css';
 import Header from '../components/Header.astro';
 import Footer from '../components/Footer.astro';
-import Splash from '../components/Splash.astro';
+import Sparkles from '../components/Sparkles.astro';
 import { SITE } from '../consts';
 
 interface Props {
   title?: string;
   description?: string;
   type?: 'website' | 'article';
-  /** 是否渲染启动界面（只有首页开） */
-  splash?: boolean;
+  /** 沉浸式场景页：不渲染顶栏页脚，背景交给页面自己 */
+  scene?: boolean;
 }
 
-const { title, description = SITE.description, type = 'website', splash = false } =
+const { title, description = SITE.description, type = 'website', scene = false } =
   Astro.props;
 const pageTitle = title ? `${title} · ${SITE.title}` : SITE.title;
 const canonical = new URL(Astro.url.pathname, Astro.site);
 ---
 
 <!doctype html>
-<html lang={SITE.lang}>
+<html lang={SITE.lang} data-scene={scene ? '' : undefined}>
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-<html lang={SITE.lang} data-splash={splash ? '' : undefined}>
-  <head>
-    <meta charset="utf-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1" />
-    {/* 在首次绘制前决定要不要显示启动界面，避免已经进过站的人再闪一下。
-        只在带 data-splash 的页面（首页）生效。 */}
+    {/* 首帧就决定状态，避免闪一下：
+        1. 场景页先前进来过 → 直接呈现星空终态，不再放镜头动画；
+        2. 从星星点进文章 → 用深色遮罩盖住首帧再淡出。 */}
     <script is:inline>
       try {
-        if (document.documentElement.hasAttribute('data-splash')) {
-          if (sessionStorage.getItem('splash') === '1') {
-            document.documentElement.setAttribute('data-entered', '');
-          } else {
-            document.documentElement.classList.add('splash-open');
-          }
+        const root = document.documentElement;
+        if (root.hasAttribute('data-scene') && sessionStorage.getItem('scene') === '1') {
+          root.classList.add('is-live');
+        }
+        if (sessionStorage.getItem('warp') === '1') {
+          sessionStorage.removeItem('warp');
+          root.classList.add('warp-in');
         }
       } catch (error) {
-        /* 存储不可用时照常显示 */
+        /* 隐私模式禁用存储时按默认状态走 */
       }
     </script>
     <title>{pageTitle}</title>
@@ -61,11 +59,33 @@ const canonical = new URL(Astro.url.pathname, Astro.site);
     <meta name="generator" content={Astro.generator} />
   </head>
   <body>
-    <Header />
+    {!scene && <Header />}
     <main>
       <slot />
     </main>
-    <Footer />
-    {splash && <Splash />}
+    {!scene && <Footer />}
+    <Sparkles />
+    <div class="page-veil" aria-hidden="true"></div>
+    <script is:inline>
+      // 从星空跳过来时，页面先把遮罩淡出，衔接那一下放大模糊。
+      // 用内联样式做过渡，避免 class 切换时 transition 被一起重置。
+      (function () {
+        var root = document.documentElement;
+        if (!root.classList.contains('warp-in')) return;
+
+        var veil = document.querySelector('.page-veil');
+        if (!veil) return;
+
+        veil.style.opacity = '1';
+        veil.style.transition = 'none';
+
+        requestAnimationFrame(function () {
+          requestAnimationFrame(function () {
+            veil.style.transition = 'opacity 0.65s ease';
+            veil.style.opacity = '0';
+          });
+        });
+      })();
+    </script>
   </body>
 </html>

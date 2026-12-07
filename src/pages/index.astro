@@ -1,16 +1,12 @@
 ---
 import BaseLayout from '../layouts/BaseLayout.astro';
-import Timeline from '../components/Timeline.astro';
+import Starfield from '../components/Starfield.astro';
 import { getTimeline } from '../lib/content';
-import { SITE } from '../consts';
 
-const items = await getTimeline();
+// 星图只放最近 7 篇
+const items = (await getTimeline()).slice(0, 7);
 ---
 
-<BaseLayout splash>
-  <section class="intro">
-    <h1 class="sr-only">{SITE.title}</h1>
-    <p class="lead">{SITE.description}</p>
-  </section>
-  <Timeline items={items} />
+<BaseLayout scene>
+  <Starfield items={items} />
 </BaseLayout>

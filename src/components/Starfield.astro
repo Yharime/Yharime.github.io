@@ -1,0 +1,169 @@
+---
+import { SITE } from '../consts';
+import { displayDate, type TimelineItem } from '../lib/content';
+
+interface Props {
+  items: TimelineItem[];
+}
+
+const { items } = Astro.props;
+
+// 两套坐标，桌面用 --x/--y，窄屏用 --mx/--my。
+// 都刻意避开左下角的入口按钮和顶部标识。
+const DESKTOP: [number, number][] = [
+  [18, 24],
+  [37, 13],
+  [61, 19],
+  [79, 32],
+  [28, 45],
+  [54, 52],
+  [73, 64],
+];
+const MOBILE: [number, number][] = [
+  [23, 16],
+  [63, 12],
+  [41, 28],
+  [78, 35],
+  [19, 45],
+  [57, 50],
+  [34, 62],
+];
+
+const coords = (i: number) => {
+  const d = DESKTOP[i] ?? [22 + i * 8, 22 + i * 5];
+  const m = MOBILE[i] ?? [24 + i * 7, 18 + i * 6];
+  return `--x:${d[0]}%;--y:${d[1]}%;--mx:${m[0]}%;--my:${m[1]}%;--i:${i};--d:${(
+    i * 0.47
+  ).toFixed(2)}s`;
+};
+---
+
+<div class="scene" id="scene">
+  {/* 画板：上半是延伸出去的星空，下半是原图。
+      整体一起做 transform，接缝永远对得上。 */}
+  <div class="scene-plate" aria-hidden="true">
+    <div class="plate-sky"></div>
+    <div class="plate-photo"></div>
+    <div class="plate-glow"></div>
+  </div>
+
+  <div class="scene-head">
+    <span class="scene-title">{SITE.title}</span>
+    <span class="scene-hint">点一颗星，读一篇</span>
+  </div>
+
+  <nav class="stars" aria-label="最近的文章">
+    {
+      items.map((item, i) => (
+        <a
+          class="star"
+          href={item.href}
+          style={coords(i)}
+          aria-label={`${item.title}（${displayDate(item.date)}）`}
+        >
+          <span class="star-core" aria-hidden="true" />
+          <span class="star-label">
+            <span class="star-title">{item.title}</span>
+            <span class="star-date">{displayDate(item.date)}</span>
+          </span>
+        </a>
+      ))
+    }
+  </nav>
+
+  <a class="scene-exit" href="/timeline/">
+    <span>阅读列表</span>
+    <span aria-hidden="true">&rarr;</span>
+  </a>
+
+  {/* 开场：一层遮罩，背景由下面的画板提供 */}
+  <div class="splash" id="splash" role="dialog" aria-label="进入星空">
+    <div class="splash-inner">
+      <h1 class="splash-title">{SITE.title}</h1>
+      <p class="splash-sub">{SITE.description}</p>
+      <button class="splash-enter" type="button">
+        进入
+        <span aria-hidden="true">&rarr;</span>
+      </button>
+      <p class="splash-hint">点击任意处进入</p>
+    </div>
+  </div>
+</div>
+
+<noscript>
+  <style>
+    .splash {
+      display: none !important;
+    }
+    .star {
+      opacity: 1 !important;
+      transform: none !important;
+    }
+  </style>
+</noscript>
+
+<script>
+  const scene = document.getElementById('scene');
+  const splash = document.getElementById('splash');
+  const root = document.documentElement;
+
+  if (scene) {
+    let leaving = false;
+
+    const enter = () => {
+      if (leaving) return;
+      leaving = true;
+
+      try {
+        sessionStorage.setItem('scene', '1');
+      } catch {
+        /* 存储不可用时只是每次都会放动画 */
+      }
+
+      splash?.classList.add('is-leaving');
+      // 镜头同时开始推：遮罩淡出与画板后退叠在一起
+      scene.classList.add('is-dolly');
+
+      window.setTimeout(() => {
+        splash?.remove();
+      }, 820);
+    };
+
+    if (root.classList.contains('is-live')) {
+      // 这个会话里已经进过一次：直接停在星空，不再放镜头
+      splash?.remove();
+    } else {
+      splash?.addEventListener('click', enter);
+
+      window.addEventListener('keydown', (event) => {
+        if (event.key === 'Enter' || event.key === ' ' || event.key === 'Escape') {
+          event.preventDefault();
+          enter();
+        }
+      });
+    }
+
+    // 点星星：放大 + 模糊，然后交给目标页的遮罩淡出
+    for (const star of scene.querySelectorAll<HTMLAnchorElement>('.star')) {
+      star.addEventListener('click', (event) => {
+        if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+
+        event.preventDefault();
+        const href = star.getAttribute('href');
+        if (!href) return;
+
+        scene.classList.add('is-warping');
+
+        try {
+          sessionStorage.setItem('warp', '1');
+        } catch {
+          /* 忽略 */
+        }
+
+        window.setTimeout(() => {
+          window.location.href = href;
+        }, 460);
+      });
+    }
+  }
+</script>
