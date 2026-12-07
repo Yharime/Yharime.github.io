@@ -24,7 +24,7 @@ const MOBILE: [number, number][] = [
   [63, 12],
   [41, 28],
   [78, 35],
-  [19, 45],
+  [26, 46],
   [57, 50],
   [34, 62],
 ];
@@ -110,6 +110,34 @@ const coords = (i: number) => {
   if (scene) {
     let leaving = false;
 
+    // 推镜时的动态模糊：给画板逐帧写 --mb，峰值压在前 1/5（镜头刚起步那一瞬最快）
+    const motionBlur = (duration: number) => {
+      if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+
+      const peak = window.innerWidth < 700 ? 6 : 8;
+      const start = performance.now();
+      let last = 0;
+
+      const tick = (now: number) => {
+        const u = Math.min(1, (now - start) / duration);
+        // 30fps 写一次就够，模糊很软，看不出台阶，还能省一半重绘
+        if (now - last > 31 || u === 1) {
+          last = now;
+          // 峰值压在前 1/5（镜头刚起步那一瞬最快），后面一路衰减到清晰
+          const blur = Math.sin(Math.PI * Math.pow(u, 0.42)) * peak;
+          scene.style.setProperty('--mb', blur.toFixed(2));
+        }
+
+        if (u < 1) {
+          window.requestAnimationFrame(tick);
+        } else {
+          scene.style.removeProperty('--mb');
+        }
+      };
+
+      window.requestAnimationFrame(tick);
+    };
+
     const enter = () => {
       if (leaving) return;
       leaving = true;
@@ -123,6 +151,7 @@ const coords = (i: number) => {
       splash?.classList.add('is-leaving');
       // 镜头同时开始推：遮罩淡出与画板后退叠在一起
       scene.classList.add('is-dolly');
+      motionBlur(2600);
 
       window.setTimeout(() => {
         splash?.remove();

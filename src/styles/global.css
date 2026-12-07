@@ -886,8 +886,7 @@ html[data-scene] main {
   position: absolute;
   inset: 0;
   z-index: 1;
-  transition: transform 0.42s cubic-bezier(0.5, 0, 0.75, 0),
-    filter 0.42s ease, opacity 0.34s ease;
+  transition: transform 0.42s cubic-bezier(0.5, 0, 0.75, 0), opacity 0.34s ease;
 }
 
 .scene-plate > * {
@@ -906,8 +905,11 @@ html[data-scene] main {
   /* 开场时它藏在照片底下，照片顶边羽化后露出来的就是它，
      所以不能从透明开始，否则开场顶部会变黑 */
   opacity: 1;
+  /* --mb 由脚本在推镜时逐帧写入。星空动得慢，只给照片的 1/5，
+     多了会把背景那些 1px 小星点糊没，看着像失焦而不是移动 */
+  filter: blur(calc(var(--mb, 0) * 0.2px));
   transition: transform 2.6s var(--ease-cam);
-  will-change: transform;
+  will-change: transform, filter;
 }
 
 .plate-photo {
@@ -932,8 +934,10 @@ html[data-scene] main {
     #000 16%,
     #000 100%
   );
+  /* 照片是镜头里跑得最快的一层，模糊给足，动感主要靠它 */
+  filter: blur(calc(var(--mb, 0) * 1px));
   transition: transform 2.6s var(--ease-cam), opacity 0.95s ease 1.45s;
-  will-change: transform, opacity;
+  will-change: transform, opacity, filter;
 }
 
 .plate-glow {
@@ -1112,9 +1116,9 @@ html.is-live .scene-exit {
 }
 
 .star::before {
-  width: 76px;
+  width: 96px;
   height: 1px;
-  margin-left: -38px;
+  margin-left: -48px;
   margin-top: -0.5px;
   background: linear-gradient(
     90deg,
@@ -1128,9 +1132,9 @@ html.is-live .scene-exit {
 
 .star::after {
   width: 1px;
-  height: 76px;
+  height: 96px;
   margin-left: -0.5px;
-  margin-top: -38px;
+  margin-top: -48px;
   background: linear-gradient(
     180deg,
     transparent 0%,
@@ -1220,6 +1224,9 @@ html.is-live .scene-exit {
   transform: scale(1.85);
   filter: blur(9px) brightness(1.12);
   opacity: 0.12;
+  /* 基础规则里 filter 不在 transition 里，这里单独补上，让放大和模糊一起走 */
+  transition: transform 0.42s cubic-bezier(0.5, 0, 0.75, 0),
+    filter 0.42s ease, opacity 0.34s ease;
 }
 
 .scene.is-warping .stars,
@@ -1385,13 +1392,13 @@ html.is-live .splash {
   }
 
   .star::before {
-    width: 40px;
-    margin-left: -20px;
+    width: 52px;
+    margin-left: -26px;
   }
 
   .star::after {
-    height: 40px;
-    margin-top: -20px;
+    height: 52px;
+    margin-top: -26px;
   }
 
   .star-label {
@@ -1460,13 +1467,13 @@ html.is-live .splash {
   }
 
   .star::before {
-    width: 88px;
-    margin-left: -44px;
+    width: 112px;
+    margin-left: -56px;
   }
 
   .star::after {
-    height: 88px;
-    margin-top: -44px;
+    height: 112px;
+    margin-top: -56px;
   }
 
   .star-label {
