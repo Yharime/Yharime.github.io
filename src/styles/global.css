@@ -866,14 +866,20 @@ html[data-scene] main {
   inset: 0;
   z-index: 5;
   pointer-events: none;
-  background: linear-gradient(
-    180deg,
-    rgba(9, 6, 18, 0.34) 0%,
-    rgba(9, 6, 18, 0.06) 22%,
-    transparent 46%,
-    rgba(9, 6, 18, 0.18) 78%,
-    rgba(9, 6, 18, 0.46) 100%
-  );
+  background: radial-gradient(
+      132% 108% at 50% 44%,
+      transparent 36%,
+      rgba(8, 5, 16, 0.4) 72%,
+      rgba(6, 4, 12, 0.72) 100%
+    ),
+    linear-gradient(
+      180deg,
+      rgba(9, 6, 18, 0.34) 0%,
+      rgba(9, 6, 18, 0.06) 22%,
+      transparent 46%,
+      rgba(9, 6, 18, 0.18) 78%,
+      rgba(9, 6, 18, 0.46) 100%
+    );
 }
 
 .scene-plate {
@@ -890,12 +896,12 @@ html[data-scene] main {
   background-repeat: no-repeat;
 }
 
-/* 上方补的星空：从壁纸顶部纯星空区裁出，色温与主图一致 */
+/* 星空底：独立的高清星云图，进入后整屏就是它 */
 .plate-sky {
   z-index: 1;
-  background-image: url('/images/sky.webp');
+  background-image: url('/images/sky.webp?v=2');
   background-size: cover;
-  background-position: center top;
+  background-position: center 46%;
   transform: scale(1.2) translateY(-2%);
   /* 开场时它藏在照片底下，照片顶边羽化后露出来的就是它，
      所以不能从透明开始，否则开场顶部会变黑 */
@@ -935,12 +941,12 @@ html[data-scene] main {
   pointer-events: none;
   background: radial-gradient(
       90% 58% at 50% 18%,
-      rgba(126, 102, 200, 0.14) 0%,
+      rgba(126, 102, 200, 0.08) 0%,
       transparent 64%
     ),
     radial-gradient(
       140% 92% at 50% 110%,
-      rgba(6, 4, 12, 0.62) 0%,
+      rgba(6, 4, 12, 0.58) 0%,
       transparent 56%
     );
 }
@@ -1053,9 +1059,9 @@ html[data-scene] main {
   border-radius: 50%;
   background: radial-gradient(
     circle,
-    rgba(255, 232, 178, 0.26) 0%,
-    rgba(255, 198, 118, 0.12) 38%,
-    transparent 68%
+    rgba(228, 237, 255, 0.26) 0%,
+    rgba(200, 214, 255, 0.06) 42%,
+    transparent 70%
   );
   -webkit-tap-highlight-color: transparent;
 }
@@ -1082,18 +1088,18 @@ html.is-live .scene-exit {
   width: 6px;
   height: 6px;
   border-radius: 50%;
-  background: #fffaf0;
+  background: #ffffff;
   box-shadow:
-    0 0 5px 2px rgba(255, 250, 235, 1),
-    0 0 18px 6px rgba(255, 224, 158, 0.8),
-    0 0 48px 18px rgba(255, 188, 104, 0.36);
+    0 0 3px 1px rgba(255, 255, 255, 0.98),
+    0 0 13px 5px rgba(228, 238, 255, 0.6),
+    0 0 36px 15px rgba(170, 186, 255, 0.2);
   animation: twinkle 3.9s ease-in-out infinite;
   animation-delay: var(--d);
   transition: transform 0.32s ease, box-shadow 0.32s ease;
   will-change: transform, opacity;
 }
 
-/* 十字星芒 */
+/* 十字星芒：和背景里的白星同一色温，只靠长短和亮度区分主次 */
 .star::before,
 .star::after {
   content: '';
@@ -1101,58 +1107,59 @@ html.is-live .scene-exit {
   left: 50%;
   top: 50%;
   pointer-events: none;
-  opacity: 0.72;
-  transition: width 0.32s ease, height 0.32s ease, margin 0.32s ease,
-    opacity 0.32s ease;
+  opacity: 0.8;
+  transition: transform 0.32s ease, opacity 0.32s ease;
 }
 
 .star::before {
-  width: 58px;
+  width: 76px;
   height: 1px;
-  margin-left: -29px;
+  margin-left: -38px;
   margin-top: -0.5px;
   background: linear-gradient(
     90deg,
-    transparent,
-    rgba(255, 240, 202, 0.95),
-    transparent
+    transparent 0%,
+    rgba(236, 243, 255, 0.45) 30%,
+    #ffffff 50%,
+    rgba(236, 243, 255, 0.45) 70%,
+    transparent 100%
   );
 }
 
 .star::after {
   width: 1px;
-  height: 58px;
+  height: 76px;
   margin-left: -0.5px;
-  margin-top: -29px;
+  margin-top: -38px;
   background: linear-gradient(
     180deg,
-    transparent,
-    rgba(255, 240, 202, 0.95),
-    transparent
+    transparent 0%,
+    rgba(236, 243, 255, 0.45) 30%,
+    #ffffff 50%,
+    rgba(236, 243, 255, 0.45) 70%,
+    transparent 100%
   );
 }
 
 .star:hover::before,
 .star:focus-visible::before {
-  width: 74px;
-  margin-left: -37px;
+  transform: scaleX(1.32);
   opacity: 1;
 }
 
 .star:hover::after,
 .star:focus-visible::after {
-  height: 74px;
-  margin-top: -37px;
+  transform: scaleY(1.32);
   opacity: 1;
 }
 
 .star:hover .star-core,
 .star:focus-visible .star-core {
-  transform: scale(1.65);
+  transform: scale(1.55);
   box-shadow:
-    0 0 7px 2px rgba(255, 252, 240, 1),
-    0 0 24px 8px rgba(255, 228, 168, 0.9),
-    0 0 58px 22px rgba(255, 186, 96, 0.46);
+    0 0 4px 1.5px rgba(255, 255, 255, 1),
+    0 0 14px 5px rgba(220, 232, 255, 0.75),
+    0 0 40px 16px rgba(172, 190, 255, 0.28);
 }
 
 .star-label {
@@ -1378,13 +1385,13 @@ html.is-live .splash {
   }
 
   .star::before {
-    width: 26px;
-    margin-left: -13px;
+    width: 40px;
+    margin-left: -20px;
   }
 
   .star::after {
-    height: 26px;
-    margin-top: -13px;
+    height: 40px;
+    margin-top: -20px;
   }
 
   .star-label {
@@ -1448,48 +1455,18 @@ html.is-live .splash {
   }
 
   .star-core {
-    width: 8px;
-    height: 8px;
+    width: 7px;
+    height: 7px;
   }
 
   .star::before {
-    width: 82px;
-    margin-left: -41px;
+    width: 88px;
+    margin-left: -44px;
   }
 
   .star::after {
-    height: 82px;
-    margin-top: -41px;
-  }
-
-  .star-label {
-    max-width: 16rem;
-    font-size: 0.82rem;
-  }
-}
-
-/* 屏幕越大，星点也放大一点，不然在 2K 上太不起眼 */
-@media (min-width: 1400px) {
-  .star {
-    width: 76px;
-    height: 76px;
-    margin-left: -38px;
-    margin-top: -38px;
-  }
-
-  .star-core {
-    width: 8px;
-    height: 8px;
-  }
-
-  .star::before {
-    width: 82px;
-    margin-left: -41px;
-  }
-
-  .star::after {
-    height: 82px;
-    margin-top: -41px;
+    height: 88px;
+    margin-top: -44px;
   }
 
   .star-label {
